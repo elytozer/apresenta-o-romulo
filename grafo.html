@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trabalho ED - Grafos</title>
+    <style>
+        /* CSS Simplificado - Estilo "Cru" */
+        body {
+            font-family: Arial, Helvetica, sans-serif; /* Fonte padrão do Windows */
+            background-color: #fff;
+            color: #000;
+            margin: 20px;
+        }
+
+        /* Layout em blocos simples */
+        .container {
+            display: flex;
+            flex-direction: column; /* Um embaixo do outro é mais comum em trabalhos simples */
+            gap: 30px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .box {
+            border: 1px solid #000; /* Borda preta simples */
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+
+        h2 {
+            margin-top: 0;
+            background-color: #ddd;
+            padding: 10px;
+            border-bottom: 1px solid #999;
+            font-size: 20px;
+        }
+
+        /* Área de dados com visual de terminal antigo */
+        .dados-grafo {
+            font-family: "Courier New", Courier, monospace;
+            background-color: #fff;
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin: 15px 0;
+            white-space: pre-line; /* Respeita as quebras de linha */
+        }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        select {
+            width: 100%;
+            padding: 5px;
+            margin-top: 5px;
+            border: 1px solid #999;
+        }
+
+        /* Botões com estilo padrão de navegador antigo */
+        button {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background-color: #e0e0e0;
+            border: 1px solid #999;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        button:hover {
+            background-color: #ccc;
+        }
+        
+        button.destaque {
+            background-color: #4CAF50; /* Verde básico */
+            color: white;
+            border: 1px solid #2E7D32;
+        }
+        
+        button.destaque:hover {
+            background-color: #45a049;
+        }
+
+        /* Resultado simples */
+        .resultado {
+            margin-top: 15px;
+            padding: 15px;
+            border: 1px dashed #000;
+            background-color: #ffffcc; /* Amarelo tipo post-it */
+            display: none;
+        }
+
+        .seta {
+            color: red;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- Algoritmo 1 -->
+        <div class="box">
+            <h2>1. Rede Social (BFS - Busca em Largura)</h2>
+            <p>Objetivo: Achar o menor caminho (menos conexões) entre duas pessoas.</p>
+            
+            <div class="dados-grafo">
+                <strong>[Conexões]</strong>
+                Paulo -- Ely
+                Ely -- Prof. Romulo
+                Prof. Romulo -- Diretor
+                Paulo -- Novato
+                Novato -- Zezinho
+                Zezinho -- Diretor
+            </div>
+
+            <label>Pessoa 1 (Origem):</label>
+            <select id="bfs-inicio">
+                <option value="Paulo">Paulo</option>
+                <option value="Ely">Ely</option>
+                <option value="Novato">Novato</option>
+            </select>
+
+            <label>Pessoa 2 (Destino):</label>
+            <select id="bfs-fim">
+                <option value="Diretor">Diretor</option>
+                <option value="Prof. Romulo">Prof. Romulo</option>
+                <option value="Zezinho">Zezinho</option>
+            </select>
+
+            <button onclick="rodarBFS()">Verificar Conexão</button>
+
+            <div id="res-bfs" class="resultado">
+                <strong>Caminho encontrado:</strong><br>
+                <span id="res-bfs-texto"></span>
+            </div>
+        </div>
+
+        <!-- Algoritmo 2 -->
+        <div class="box">
+            <h2>2. GPS / Mapa (Dijkstra)</h2>
+            <p>Objetivo: Menor tempo total considerando os minutos (pesos).</p>
+            
+            <div class="dados-grafo">
+                <strong>[Mapa de Custos]</strong>
+                IFPB -> Centro: 10 min
+                IFPB -> Posto: 5 min
+                Posto -> Centro: 2 min
+                Centro -> Saída: 15 min
+            </div>
+
+            <label>Saindo de:</label>
+            <select id="dijkstra-inicio">
+                <option value="IFPB">IFPB</option>
+                <option value="Posto">Posto</option>
+            </select>
+
+            <label>Indo para:</label>
+            <select id="dijkstra-fim">
+                <option value="Centro">Centro</option>
+                <option value="Saída">Saída da Cidade</option>
+            </select>
+
+            <button class="destaque" onclick="rodarDijkstra()">Calcular Melhor Rota</button>
+
+            <div id="res-dijkstra" class="resultado">
+                <strong>Melhor Rota:</strong> <span id="res-dijkstra-rota"></span><br><br>
+                <strong>Tempo Total:</strong> <span id="res-dijkstra-tempo"></span> minutos
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- CÓDIGO JS (Lógica dos Algoritmos) ---
+        
+        class Grafo {
+            constructor() {
+                this.lista = new Map();
+            }
+
+            addNo(v) {
+                if (!this.lista.has(v)) this.lista.set(v, []);
+            }
+
+            addAresta(u, v, peso = 1) {
+                this.addNo(u);
+                this.addNo(v);
+                this.lista.get(u).push({ no: v, peso: peso });
+                this.lista.get(v).push({ no: u, peso: peso }); // Bidirecional
+            }
+
+            // Algoritmo BFS
+            bfs(inicio, fim) {
+                let fila = [inicio];
+                let visitados = new Set([inicio]);
+                let pais = new Map();
+
+                while (fila.length > 0) {
+                    let atual = fila.shift();
+                    if (atual === fim) return this.montarCaminho(pais, inicio, fim);
+
+                    let vizinhos = this.lista.get(atual);
+                    for (let i = 0; i < vizinhos.length; i++) {
+                        let v = vizinhos[i].no;
+                        if (!visitados.has(v)) {
+                            visitados.add(v);
+                            pais.set(v, atual);
+                            fila.push(v);
+                        }
+                    }
+                }
+                return "Sem caminho";
+            }
+
+            // Algoritmo Dijkstra
+            dijkstra(inicio, fim) {
+                let dist = {};
+                let ant = {};
+                let q = new Set();
+
+                // Init
+                for (let k of this.lista.keys()) {
+                    dist[k] = Infinity;
+                    q.add(k);
+                }
+                dist[inicio] = 0;
+
+                while (q.size > 0) {
+                    // Acha menor dist
+                    let u = null;
+                    for (let no of q) {
+                        if (u === null || dist[no] < dist[u]) {
+                            u = no;
+                        }
+                    }
+
+                    if (u === fim) break;
+                    q.delete(u);
+
+                    let vizinhos = this.lista.get(u);
+                    for (let item of vizinhos) {
+                        let alt = dist[u] + item.peso;
+                        if (alt < dist[item.no]) {
+                            dist[item.no] = alt;
+                            ant[item.no] = u;
+                        }
+                    }
+                }
+
+                return {
+                    caminho: this.montarCaminho(new Map(Object.entries(ant)), inicio, fim),
+                    custo: dist[fim]
+                };
+            }
+
+            montarCaminho(pais, inicio, fim) {
+                let curr = fim;
+                let path = [curr];
+                while (curr !== inicio) {
+                    curr = pais.get(curr);
+                    if (!curr) return null;
+                    path.unshift(curr);
+                }
+                return path.join(" -> ");
+            }
+        }
+
+        // --- Instanciando Grafos ---
+        const g1 = new Grafo();
+        g1.addAresta("Paulo", "Ely");
+        g1.addAresta("Ely", "Prof. Romulo");
+        g1.addAresta("Prof. Romulo", "Diretor");
+        g1.addAresta("Paulo", "Novato");
+        g1.addAresta("Novato", "Zezinho");
+        g1.addAresta("Zezinho", "Diretor");
+
+        const g2 = new Grafo();
+        g2.addAresta("IFPB", "Centro", 10);
+        g2.addAresta("IFPB", "Posto", 5);
+        g2.addAresta("Posto", "Centro", 2);
+        g2.addAresta("Centro", "Saída", 15);
+
+        // --- Funções da Tela ---
+        function rodarBFS() {
+            let i = document.getElementById('bfs-inicio').value;
+            let f = document.getElementById('bfs-fim').value;
+            
+            if (i == f) { alert("Origem e destino iguais"); return; }
+
+            let res = g1.bfs(i, f);
+            document.getElementById('res-bfs').style.display = 'block';
+            document.getElementById('res-bfs-texto').innerText = res;
+        }
+
+        function rodarDijkstra() {
+            let i = document.getElementById('dijkstra-inicio').value;
+            let f = document.getElementById('dijkstra-fim').value;
+            
+            if (i == f) { alert("Mesmo lugar"); return; }
+
+            let res = g2.dijkstra(i, f);
+            document.getElementById('res-dijkstra').style.display = 'block';
+            document.getElementById('res-dijkstra-rota').innerText = res.caminho;
+            document.getElementById('res-dijkstra-tempo').innerText = res.custo;
+        }
+
+    </script>
+</body>
+</html>
